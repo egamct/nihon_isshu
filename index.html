@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>歩いて日本一周！ ～みんなでつなぐ 旅の思い出～</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #fdf8ee;
+      background-image: radial-gradient(#f3e6cf 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #433422;
+    }
+
+    /* ぷっくり立体ボタン */
+    .btn-travel {
+      border-radius: 9999px;
+      font-weight: 800;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+    .btn-travel:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+    .btn-travel:active {
+      transform: translateY(2px);
+    }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #ff9f43 0%, #ee5253 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 0 #c23616, 0 6px 12px rgba(238, 82, 83, 0.28);
+    }
+    .btn-orange:active {
+      box-shadow: 0 1px 0 #c23616;
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #2ecc71 0%, #10ac84 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 0 #0b7a5d, 0 6px 12px rgba(16, 172, 132, 0.25);
+    }
+    .btn-green:active {
+      box-shadow: 0 1px 0 #0b7a5d;
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #54a0ff 0%, #2e86de 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 0 #1b4f8a, 0 6px 12px rgba(46, 134, 222, 0.25);
+    }
+    .btn-blue:active {
+      box-shadow: 0 1px 0 #1b4f8a;
+    }
+
+    .btn-cream {
+      background: linear-gradient(180deg, #ffffff 0%, #f7efe1 100%);
+      color: #5c4730;
+      border: 2px solid #e6d5b8;
+      box-shadow: 0 3px 0 #d4be98;
+    }
+    .btn-cream:active {
+      box-shadow: 0 1px 0 #d4be98;
+    }
+
+    .btn-pink {
+      background: linear-gradient(180deg, #ff7eb3 0%, #ff5277 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 0 #c42b4d;
+    }
+    .btn-pink:active {
+      box-shadow: 0 1px 0 #c42b4d;
+    }
+
+    /* 旅のカード枠 */
+    .travel-card {
+      background: #ffffff;
+      border: 2.5px solid #eadbc4;
+      border-radius: 24px;
+      box-shadow: 0 6px 0 rgba(214, 194, 165, 0.45);
+    }
+
+    /* 現在地マーカーアニメーション */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .marker-pulse {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pulseRing 2s infinite ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- トースト通知エリア -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- 次の目的地 詳細モーダル -->
+  <div id="next-spot-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-spot-title">
+    <div class="travel-card max-w-md w-full p-6 relative">
+      <button id="btn-close-next-modal" type="button" class="btn-travel btn-cream w-9 h-9 text-sm absolute top-4 right-4" aria-label="閉じる">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-3 mb-3 pr-10">
+        <div id="modal-spot-icon" class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl border-2 border-rose-200 shrink-0">
+          🏁
+        </div>
+        <div>
+          <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 mb-1">
+            次の目的地ガイド
+          </span>
+          <h3 id="modal-spot-title" class="text-lg sm:text-xl font-black text-amber-950 leading-snug">
+            三重・伊勢神宮
+          </h3>
+        </div>
+      </div>
+
+      <div class="bg-amber-50/90 border-2 border-amber-200/80 rounded-2xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between border-b border-amber-200/70 pb-2">
+          <span class="font-bold text-amber-900/80">📍 スタートからの距離</span>
+          <span id="modal-spot-km" class="font-black text-amber-950">150 km 地点</span>
+        </div>
+        <div class="flex items-center justify-between border-b border-amber-200/70 pb-2">
+          <span class="font-bold text-amber-900/80">👟 到着まであと</span>
+          <span id="modal-spot-remain" class="font-black text-rose-600">あと 0.0 km（約 0 歩）</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-amber-900/80">🏅 到達で獲得できる称号</span>
+          <span id="modal-spot-badge" class="font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">お伊勢参りの歩み手</span>
+        </div>
+      </div>
+
+      <div class="mt-4 space-y-2 text-xs">
+        <div class="p-3 rounded-2xl bg-sky-50/80 border border-sky-200">
+          <div class="font-extrabold text-sky-900 mb-1">✨ エリアの見どころ</div>
+          <p id="modal-spot-desc" class="text-sky-950/85 leading-relaxed">お伊勢参りで旅の安全を祈願</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-orange-50/80 border border-orange-200">
+          <div class="font-extrabold text-orange-900 mb-1">💡 旅のひとことメモ</div>
+          <p id="modal-spot-note" class="text-orange-950/85 leading-relaxed">五十鈴川の風を感じながら紀伊半島へ！</p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button id="btn-ok-next-modal" type="button" class="btn-travel btn-orange px-5 py-2 text-xs w-full sm:w-auto">
+          👟 よし、この目的地を目指して歩く！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="bg-gradient-to-r from-amber-500 via-orange-400 to-rose-400 text-white shadow-md border-b-4 border-amber-200">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white text-orange-500 flex items-center justify-center text-2xl shadow-sm border-2 border-amber-200">
+          🗾
+        </div>
+        <div>
+          <span class="inline-block text-[11px] font-extrabold bg-white/25 px-2.5 py-0.5 rounded-full">
+            愛知発着・時計回りルート
+          </span>
+          <h1 class="text-lg sm:text-2xl font-black tracking-tight drop-shadow-sm">
+            歩いて日本一周！ ～みんなでつなぐ 旅の思い出～
+          </h1>
+        </div>
+      </div>
+      <button id="btn-reset-demo" type="button" class="btn-travel btn-cream px-3.5 py-1.5 text-xs">
+        🔄 初期データ(4日分)に戻す
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- ========================================== -->
+    <!-- 1. 日本一周ルートマップ                    -->
+    <!-- ========================================== -->
+    <section class="travel-card p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold mb-1">
+            🧭 愛知スタート＆ゴール
+          </span>
+          <h2 class="text-lg sm:text-xl font-black text-amber-950">日本一周 旅のイラストマップ</h2>
+        </div>
+
+        <!-- 地図イラスト切り替え＆保存コントロール -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="btn-travel btn-cream px-3.5 py-1.5 text-xs cursor-pointer">
+            🖼️ 好きな地図画像を使う
+            <input id="custom-map-file" type="file" accept="image/*" class="hidden" />
+          </label>
+          <button id="btn-reset-map-bg" type="button" class="hidden btn-travel btn-pink px-3 py-1.5 text-xs">
+            ✕ イラスト地図に戻す
+          </button>
+          <button id="btn-toggle-route-edit" type="button" class="btn-travel btn-orange px-3.5 py-1.5 text-xs">
+            ✏️ ルート位置を調整
+          </button>
+          <div class="inline-flex items-center gap-1.5">
+            <button id="btn-export-map-bundle" type="button" class="btn-travel btn-green px-3.5 py-1.5 text-xs">
+              💾 地図保存
+            </button>
+            <label class="btn-travel btn-cream px-3.5 py-1.5 text-xs cursor-pointer">
+              📂 地図読込
+              <input id="import-map-bundle-file" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ルート位置調整パネル（タップ選択 → 移動先タップ方式） -->
+      <div id="route-edit-panel" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-black text-amber-950">
+            📍 ピンをタップして選び、動かしたい場所をタップで移動できます
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-copy-cp-coords" type="button" class="btn-travel btn-blue px-3 py-1 text-xs">
+              📋 座標をコピー
+            </button>
+            <button id="btn-reset-route-transform" type="button" class="btn-travel btn-cream px-3 py-1 text-xs">
+              ↺ 初期位置に戻す
+            </button>
+            <button id="btn-done-route-edit" type="button" class="btn-travel btn-green px-3.5 py-1 text-xs">
+              ✔ 調整完了
+            </button>
+          </div>
+        </div>
+        <div id="selected-cp-banner" class="text-xs font-extrabold text-rose-700 bg-white/90 px-3 py-1.5 rounded-xl border border-rose-200">
+          選択中：なし（地図上のピンをタップして選択してください）
+        </div>
+      </div>
+
+      <!-- 地図キャンバス＆SVGルート -->
+      <div class="relative w-full aspect-[600/520] rounded-2xl overflow-hidden border-2 border-amber-200 bg-sky-100 select-none">
+        <img
+          id="map-bg-image"
+          alt="日本一周イラストマップ"
+          class="w-full h-full object-fill block pointer-events-none"
+        />
+        <svg
+          id="japan-map-svg"
+          viewBox="0 0 600 520"
+          class="absolute inset-0 w-full h-full"
+          aria-label="日本一周ルートマップ"
+        >
+          <!-- 全体ルート下地・点線 -->
+          <path id="route-base-path" d="" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="route-dash-path" d="" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 達成済みルート線 -->
+          <path id="route-progress-path" d="" fill="none" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- チェックポイントピン群 -->
+          <g id="map-checkpoints-layer"></g>
+
+          <!-- 愛知スタートマーカー -->
+          <g id="start-pos-marker" transform="translate(326, 356)" pointer-events="none">
+            <circle r="7" fill="#ef4444" stroke="#ffffff" stroke-width="2.5" />
+            <text x="0" y="-11" text-anchor="middle" fill="#7f1d1d" font-size="9" font-weight="bold" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">発</text>
+          </g>
+
+          <!-- 現在地マーカー -->
+          <g id="current-pos-marker" transform="translate(326, 356)" pointer-events="none">
+            <circle class="marker-pulse" r="10" fill="rgba(239, 68, 68, 0.45)" />
+            <circle r="7.5" fill="#ef4444" stroke="#ffffff" stroke-width="2.5" />
+            <circle r="2.8" fill="#ffffff" />
+          </g>
+        </svg>
+
+        <!-- チェックポイント名ツールチップ -->
+        <div
+          id="map-cp-tooltip"
+          class="hidden absolute z-20 -translate-x-1/2 -translate-y-full pointer-events-none bg-amber-950/95 text-white px-3 py-1.5 rounded-xl shadow-lg border border-amber-300/70 whitespace-nowrap"
+        >
+          <div id="map-cp-tooltip-name" class="text-xs font-black"></div>
+          <div id="map-cp-tooltip-sub" class="text-[10px] text-amber-200 font-bold"></div>
+        </div>
+      </div>
+
+      <!-- 地図下部ステータスバー -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-amber-50/90 border border-amber-200 rounded-2xl px-4 py-2.5">
+        <div class="font-extrabold text-amber-950">
+          現在地：<span id="map-banner-current" class="text-orange-600">愛知・名古屋（スタート！）</span>
+        </div>
+        <div class="flex items-center gap-4 font-extrabold text-amber-900">
+          <span>累計 <strong id="map-banner-km" class="text-emerald-600">0.00</strong> km</span>
+          <span id="map-banner-percent" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0.00%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. 歩数入力エリア                          -->
+    <!-- ========================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- ショートカットJSON貼り付け -->
+      <div class="lg:col-span-7 travel-card p-5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-base sm:text-lg font-black text-amber-950 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 text-orange-600 text-base">📋</span>
+            歩数入力（ショートカットJSON貼付）
+          </h2>
+          <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">重複自動防止</span>
+        </div>
+        <p class="text-xs text-amber-900/80 leading-relaxed mb-3">
+          ショートカットでコピーしたJSONを貼り付けてください。<strong>同じ日付は最新歩数で上書き</strong>し、<strong>新しい日付は追加</strong>します。
+        </p>
+
+        <!-- 補助ボタン -->
+        <div class="flex flex-wrap gap-2.5 mb-3">
+          <button id="btn-paste-clipboard" type="button" class="btn-travel btn-blue px-4 py-2 text-xs">
+            📥 クリップボードから貼付
+          </button>
+        </div>
+
+        <textarea
+          id="json-input"
+          rows="4"
+          placeholder='[{"date": "2026-12-10", "steps": 36637}, {"date": "2026-12-11", "steps": 9626}]'
+          class="w-full p-3 text-xs font-mono bg-amber-50/60 border-2 border-amber-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:bg-white transition"
+        ></textarea>
+
+        <div class="flex items-center justify-end gap-2.5 mt-3">
+          <button id="btn-clear-json" type="button" class="btn-travel btn-cream py-2 px-3.5 text-xs">
+            クリア
+          </button>
+          <button id="btn-apply-json" type="button" class="btn-travel btn-orange py-2 px-5 text-xs">
+            👟 登録
+          </button>
+        </div>
+
+        <!-- 反映ステータス表示 -->
+        <div id="json-feedback" class="hidden mt-3 p-3 rounded-2xl text-xs font-bold"></div>
+      </div>
+
+      <!-- 1日分の手動入力＆歩幅設定 -->
+      <div class="lg:col-span-5 travel-card p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <h3 class="text-base font-black text-amber-950 mb-1">✏️ 1日分を手動で入力・修正</h3>
+          <p class="text-xs text-amber-900/75 mb-3">特定の日だけ手入力で追加・上書きしたいときはこちら</p>
+
+          <form id="manual-entry-form" class="space-y-3 bg-amber-50/70 p-3.5 rounded-2xl border-2 border-amber-200/70">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="manual-date" class="block text-[11px] font-extrabold text-amber-900 mb-1">日付</label>
+                <input id="manual-date" type="date" required class="w-full px-2.5 py-2 text-xs bg-white border-2 border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              </div>
+              <div>
+                <label for="manual-steps" class="block text-[11px] font-extrabold text-amber-900 mb-1">歩数</label>
+                <input id="manual-steps" type="number" min="0" step="1" placeholder="例: 12000" required class="w-full px-2.5 py-2 text-xs bg-white border-2 border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              </div>
+            </div>
+            <button type="submit" class="btn-travel btn-green w-full py-2.5 px-4 text-xs">
+              ➕ この日の歩数を登録 / 更新
+            </button>
+          </form>
+        </div>
+
+        <!-- 歩幅設定コントロール -->
+        <div class="bg-amber-50/70 p-3.5 rounded-2xl border-2 border-amber-200/70">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="stride-range" class="text-xs font-extrabold text-amber-900">👟 歩幅の設定（距離換算用）</label>
+            <div class="flex items-center gap-1">
+              <input id="stride-number" type="number" min="45" max="100" value="70" class="w-14 px-2 py-1 text-xs font-black text-center bg-white border-2 border-amber-200 rounded-xl" />
+              <span class="text-xs font-extrabold text-amber-900">cm</span>
+            </div>
+          </div>
+          <input id="stride-range" type="range" min="45" max="100" value="70" class="w-full accent-orange-500 cursor-pointer" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. 今のエリア情報＆記録データ              -->
+    <!-- ========================================== -->
+    <section class="space-y-5">
+      <div class="flex items-center gap-2 pt-1">
+        <h2 class="text-lg font-black text-amber-950">📍 今のエリア情報・旅の記録</h2>
+        <div class="h-px flex-1 bg-amber-300/60"></div>
+      </div>
+
+      <!-- サマリーカード4枚 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 現在地エリア -->
+        <div class="travel-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-800/80">現在の到達エリア</span>
+            <span id="stat-current-badge" class="w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-lg">📍</span>
+          </div>
+          <div class="mt-3">
+            <div id="stat-current-spot" class="text-lg sm:text-xl font-black text-amber-950 leading-snug">
+              愛知（スタート！）
+            </div>
+            <p id="stat-current-desc" class="text-xs text-amber-900/75 mt-1">旅の始まり！時計回りに出発</p>
+            <p id="stat-current-stamp" class="mt-2 inline-block text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+              🏷️ 称号：愛知の旅人
+            </p>
+          </div>
+        </div>
+
+        <!-- 次のチェックポイント -->
+        <div id="card-next-spot" role="button" tabindex="0" class="travel-card p-5 flex flex-col justify-between cursor-pointer hover:border-rose-400 hover:-translate-y-0.5 transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-800/80 flex items-center gap-1">
+              次の目的地まで
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 group-hover:bg-rose-500 group-hover:text-white transition">タップで詳細</span>
+            </span>
+            <span id="stat-next-badge" class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-lg">🏁</span>
+          </div>
+          <div class="mt-3">
+            <div id="stat-next-spot" class="text-base sm:text-lg font-black text-rose-600">
+              三重・伊勢神宮
+            </div>
+            <p class="text-xs text-amber-900/80 mt-1">
+              あと <strong id="stat-next-km" class="text-amber-950">0.0</strong> km（約 <strong id="stat-next-steps" class="text-amber-950">0</strong> 歩）
+            </p>
+          </div>
+        </div>
+
+        <!-- 累計歩数 -->
+        <div class="travel-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-800/80">累計歩数</span>
+            <span class="w-9 h-9 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-lg">👟</span>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl sm:text-3xl font-black text-amber-950 tracking-tight">
+              <span id="stat-total-steps">0</span> <span class="text-sm font-bold text-amber-800/70">歩</span>
+            </div>
+            <p class="text-xs text-amber-900/75 mt-1">記録日数：<strong id="stat-days-count" class="text-amber-950">0</strong> 日分（重複なし）</p>
+          </div>
+        </div>
+
+        <!-- 総移動距離 -->
+        <div class="travel-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-800/80">総移動距離</span>
+            <span class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">🧭</span>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">
+              <span id="stat-total-km">0.00</span> <span class="text-sm font-bold text-amber-800/70">km</span>
+            </div>
+            <p class="text-xs text-amber-900/75 mt-1">歩幅 <strong id="stat-stride-label" class="text-amber-950">70</strong> cm で換算</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 全体プログレスバー -->
+      <div class="travel-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm sm:text-base font-black text-amber-950">日本一周 達成率（愛知発着・時計回り 8,400km）</h3>
+            <span id="stat-percent-badge" class="px-3 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-white">0.00%</span>
+          </div>
+          <p class="text-xs text-amber-900/80">ゴールまで残り <span id="stat-remaining-total-km" class="font-black text-amber-950">8,400.0</span> km</p>
+        </div>
+        <div class="w-full h-5 bg-amber-100 rounded-full overflow-hidden p-1 border-2 border-amber-200">
+          <div id="overall-progress-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-500 transition-all duration-500" style="width: 1.5%;"></div>
+        </div>
+      </div>
+
+      <!-- チェックポイント一覧＆日別の歩数記録 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- チェックポイント一覧（7/12） -->
+        <div class="lg:col-span-7 travel-card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-black text-amber-950">🚩 チェックポイント一覧</h3>
+            <span id="checkpoint-cleared-count" class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              0 / 35 通過
+            </span>
+          </div>
+          <div id="checkpoints-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <!-- 日別の歩数記録テーブル（5/12） -->
+        <div class="lg:col-span-5 travel-card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-black text-amber-950">📅 日別の歩数記録</h3>
+            <div class="flex items-center gap-2">
+              <button id="btn-sort-toggle" type="button" class="btn-travel btn-cream px-3 py-1 text-xs">
+                新しい順 ↓
+              </button>
+              <button id="btn-export-json" type="button" class="btn-travel btn-green px-3 py-1 text-xs">
+                JSONコピー
+              </button>
+            </div>
+          </div>
+
+          <div class="max-h-96 overflow-y-auto pr-1">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b-2 border-amber-200 text-[11px] font-extrabold text-amber-900">
+                  <th class="py-2 px-2">日付</th>
+                  <th class="py-2 px-2 text-right">歩数</th>
+                  <th class="py-2 px-2 text-right">距離</th>
+                  <th class="py-2 px-2 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="records-table-body" class="divide-y divide-amber-100 text-xs">
+                <!-- JSで描画 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      let customMapDataUrl = null;
+
+      // ==========================================
+      // 1. 描き下ろし日本地図イラスト生成（Canvas高精細レンダリング）
+      // ==========================================
+      function generateIllustratedJapanMap() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 600;
+        canvas.height = 520;
+        const ctx = canvas.getContext("2d");
+
+        // 1) 海のグラデーション背景
+        const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        seaGrad.addColorStop(0, "#e0f2fe");
+        seaGrad.addColorStop(0.55, "#bae6fd");
+        seaGrad.addColorStop(1, "#7dd3fc");
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 2) 海の波模様
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.lineWidth = 2;
+        const waves = [
+          [70, 140], [150, 190], [260, 130], [510, 220],
+          [490, 320], [275, 455], [390, 445], [60, 310]
+        ];
+        waves.forEach(([wx, wy]) => {
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.quadraticCurveTo(wx + 8, wy - 6, wx + 16, wy);
+          ctx.quadraticCurveTo(wx + 24, wy + 6, wx + 32, wy);
+          ctx.stroke();
+        });
+
+        // 小さなヨットイラスト
+        function drawYacht(x, y) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);
+          ctx.lineTo(10, 0);
+          ctx.lineTo(6, 6);
+          ctx.lineTo(-6, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(9, -2);
+          ctx.lineTo(0, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        drawYacht(355, 405);
+        drawYacht(175, 225);
+
+        // 3) 絵本風の日本列島ポリゴン
+        const islands = [
+          // 北海道
+          [
+            [442, 34], [462, 20], [488, 22], [516, 36], [546, 52], [562, 68],
+            [556, 88], [548, 102], [525, 114], [496, 110], [474, 112], [456, 126],
+            [442, 134], [428, 122], [424, 104], [434, 86], [444, 68]
+          ],
+          // 本州
+          [
+            [424, 148], [442, 146], [456, 156], [464, 182], [466, 212], [460, 248],
+            [452, 282], [440, 314], [434, 338], [422, 344], [412, 336], [398, 348],
+            [384, 346], [362, 355], [338, 360], [326, 362], [312, 376], [292, 388],
+            [274, 376], [264, 362], [238, 368], [202, 372], [164, 378], [134, 382],
+            [126, 370], [134, 356], [162, 340], [198, 330], [236, 324], [268, 320],
+            [292, 314], [308, 294], [314, 272], [330, 272], [336, 288], [354, 274],
+            [378, 252], [392, 224], [402, 192], [412, 166]
+          ],
+          // 四国
+          [
+            [184, 388], [210, 380], [238, 378], [248, 392], [242, 408], [220, 414],
+            [202, 420], [184, 412], [176, 400]
+          ],
+          // 九州
+          [
+            [92, 388], [116, 386], [134, 394], [140, 422], [138, 452], [122, 474],
+            [106, 480], [92, 468], [84, 448], [82, 422], [86, 402]
+          ],
+          // 沖縄・南西諸島
+          [
+            [26, 484], [54, 464], [62, 474], [34, 494]
+          ]
+        ];
+
+        function traceIslandPath(pts) {
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const p0 = pts[i];
+            const p1 = pts[(i + 1) % pts.length];
+            const midX = (p0[0] + p1[0]) / 2;
+            const midY = (p0[1] + p1[1]) / 2;
+            if (i === 0) {
+              const prev = pts[pts.length - 1];
+              ctx.moveTo((prev[0] + p0[0]) / 2, (prev[1] + p0[1]) / 2);
+            }
+            ctx.quadraticCurveTo(p0[0], p0[1], midX, midY);
+          }
+          ctx.closePath();
+        }
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 118, 110, 0.25)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 5;
+        islands.forEach((pts) => {
+          traceIslandPath(pts);
+          ctx.fillStyle = "#fef08a";
+          ctx.fill();
+        });
+        ctx.restore();
+
+        const landGrad = ctx.createLinearGradient(100, 30, 500, 480);
+        landGrad.addColorStop(0, "#ecfccb");
+        landGrad.addColorStop(0.5, "#bbf7d0");
+        landGrad.addColorStop(1, "#6ee7b7");
+
+        islands.forEach((pts) => {
+          traceIslandPath(pts);
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = "#fef9c3";
+          ctx.stroke();
+
+          ctx.fillStyle = landGrad;
+          ctx.fill();
+
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#22c55e";
+          ctx.stroke();
+        });
+
+        function drawMountain(x, y, scale = 1, snow = false) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+          ctx.fillStyle = snow ? "#3b82f6" : "#16a34a";
+          ctx.beginPath();
+          ctx.moveTo(-14, 10);
+          ctx.lineTo(0, -12);
+          ctx.lineTo(14, 10);
+          ctx.closePath();
+          ctx.fill();
+          if (snow) {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.moveTo(-5.5, -2.5);
+            ctx.lineTo(0, -12);
+            ctx.lineTo(5.5, -2.5);
+            ctx.lineTo(2, 0);
+            ctx.lineTo(0, -2.5);
+            ctx.lineTo(-2, 0);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function drawTree(x, y) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(-1.5, 2, 3, 5);
+          ctx.fillStyle = "#15803d";
+          ctx.beginPath();
+          ctx.arc(0, -2, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawMountain(496, 62, 0.9, false);
+        drawTree(472, 68);
+        drawTree(522, 74);
+        drawMountain(436, 206, 0.85, false);
+        drawTree(424, 245);
+        drawMountain(384, 330, 1.15, true);
+        drawMountain(352, 306, 0.85, true);
+        drawTree(292, 355);
+        drawTree(282, 365);
+        drawMountain(204, 350, 0.75, false);
+        drawMountain(112, 434, 0.85, false);
+
+        function drawCloud(cx, cy, s = 1) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(s, s);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+          ctx.beginPath();
+          ctx.arc(-14, 2, 10, 0, Math.PI * 2);
+          ctx.arc(0, -3, 13, 0, Math.PI * 2);
+          ctx.arc(15, 2, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        drawCloud(110, 56, 1.1);
+        drawCloud(526, 165, 0.95);
+        drawCloud(215, 458, 1.0);
+
+        // 羅針盤イラスト
+        ctx.save();
+        ctx.translate(54, 54);
+        ctx.fillStyle = "#fffbeb";
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.moveTo(0, -17);
+        ctx.lineTo(4.5, -3);
+        ctx.lineTo(-4.5, -3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#64748b";
+        ctx.beginPath();
+        ctx.moveTo(0, 17);
+        ctx.lineTo(4.5, 3);
+        ctx.lineTo(-4.5, 3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#b45309";
+        ctx.font = "bold 8px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("N", 0, -18.5);
+        ctx.restore();
+
+        // 右下ミニバッジ
+        ctx.save();
+        ctx.translate(485, 480);
+        ctx.fillStyle = "rgba(255, 251, 235, 0.92)";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-88, -16, 176, 30, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#92400e";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🗾 時計回り 日本一周マップ", 0, 3);
+        ctx.restore();
+
+        return canvas.toDataURL("image/png");
+      }
+
+      function applyMapBackground() {
+        const imgEl = document.getElementById("map-bg-image");
+        if (customMapDataUrl) {
+          imgEl.src = customMapDataUrl;
+        } else {
+          imgEl.src = generateIllustratedJapanMap();
+        }
+      }
+
+      // ==========================================
+      // 2. 定数・初期データ・全35チェックポイント定義
+      // ==========================================
+      const STORAGE_KEY_RECORDS = "nihon_isshu_aichi_records_v1";
+      const STORAGE_KEY_STRIDE = "nihon_isshu_aichi_stride_v1";
+      const STORAGE_KEY_CP_COORDS = "nihon_isshu_aichi_cp_coords_v2";
+      const STORAGE_KEY_MAP_STATE = "nihon_isshu_aichi_map_state_v1";
+      const STORAGE_KEY_CLEARED_SNAPSHOT = "nihon_isshu_aichi_cleared_v1";
+
+      let isRouteEditMode = false;
+      let selectedCpIndex = null;
+
+      const INITIAL_RECORDS = [
+        { date: "2026-12-10", steps: 36637 },
+        { date: "2026-12-11", steps: 9626 },
+        { date: "2026-12-12", steps: 10306 },
+        { date: "2026-12-13", steps: 13264 }
+      ];
+
+      // 全35チェックポイント（愛知スタート → 三重・紀伊 → 四国 → 岡山・広島・山口・福岡・大分 → 九州・沖縄 → 山陰・北陸 → 東北日本海側 → 函館 → 札幌 → 稚内 → 道東 → 青森(八戸)〜太平洋側 → 愛知ゴール）
+      const DEFAULT_CHECKPOINTS = [
+        { km: 0,    x: 326, y: 356, short: "愛知(発)",   name: "愛知・名古屋（スタート！）",   icon: "🏯", title: "愛知の旅人",           desc: "金のしゃちほこに見送られ時計回りに出発！",         note: "いよいよ日本一周の第一歩！" },
+        { km: 140,  x: 312, y: 374, short: "三重",       name: "三重・伊勢神宮",               icon: "⛩️", title: "お伊勢参りの歩み手",   desc: "お伊勢参りで旅の安全を祈願",                       note: "五十鈴川の風を感じながら紀伊半島へ！" },
+        { km: 320,  x: 292, y: 386, short: "和歌山",     name: "和歌山・那智の滝＆南紀",       icon: "🌊", title: "熊野古道の踏破者",     desc: "紀伊半島の海と熊野の山々を巡る",                   note: "黒潮の絶景を見ながら北上！" },
+        { km: 480,  x: 268, y: 364, short: "大阪・神戸", name: "大阪・神戸（関西エリア）",     icon: "🐙", title: "なにわの健脚ランナー", desc: "活気あふれる関西から瀬戸内へ",                     note: "たこ焼きパワーで明石海峡を渡ろう！" },
+        { km: 620,  x: 238, y: 384, short: "徳島・鳴門", name: "徳島・鳴門の渦潮",             icon: "🌀", title: "阿波おどりの旅人",     desc: "大鳴門橋を渡って四国入り！",                       note: "ダイナミックな渦潮を眺めて四国巡りへ！" },
+        { km: 780,  x: 214, y: 416, short: "高知・桂浜", name: "高知・桂浜＆四万十",           icon: "🐋", title: "土佐の太平洋ウォーカー", desc: "雄大な太平洋を望む南国土佐",                     note: "坂本龍馬像の前で深呼吸！" },
+        { km: 960,  x: 184, y: 396, short: "愛媛・道後", name: "愛媛・道後温泉＆しまなみ",     icon: "♨️", title: "伊予の湯けむり旅人",   desc: "日本最古の温泉と瀬戸内の多島美",                 note: "しまなみ海道を渡って本州・岡山方面へ！" },
+        { km: 1120, x: 216, y: 364, short: "岡山・倉敷", name: "岡山・倉敷美観地区",           icon: "🍑", title: "晴れの国の歩き人",     desc: "白壁の町並みと瀬戸内の穏やかな海",                 note: "きびだんごを食べて西へ進もう！" },
+        { km: 1280, x: 184, y: 368, short: "広島・宮島", name: "広島・厳島神社",               icon: "⛩️", title: "安芸の宮島巡礼者",     desc: "海に浮かぶ大鳥居の絶景スポット",                   note: "瀬戸内沿いに本州最西端・山口へ！" },
+        { km: 1460, x: 142, y: 376, short: "山口・下関", name: "山口・錦帯橋＆関門海峡",       icon: "🐡", title: "維新の海峡チャレンジャー", desc: "本州最西端から関門トンネルで九州へ！",         note: "いよいよ九州・福岡に上陸！" },
+        { km: 1560, x: 112, y: 388, short: "福岡・博多", name: "福岡・博多＆太宰府",           icon: "🍜", title: "博多よかとこ歩み手",   desc: "屋台の賑わいと学問の神様・太宰府",                 note: "福岡から東へ、温泉県・大分へ！" },
+        { km: 1700, x: 134, y: 406, short: "大分・別府", name: "大分・別府＆由布院温泉",       icon: "♨️", title: "おんせん県の湯めぐり人", desc: "日本一の湧出量を誇る湯けむりの街",               note: "九州の東海岸を南下して鹿児島へ！" },
+        { km: 1980, x: 108, y: 472, short: "鹿児島",     name: "鹿児島・桜島＆指宿",           icon: "🌋", title: "薩摩の火山ウォーカー", desc: "雄大な桜島を望む本土最南端エリア",                 note: "ここから海を越えて南国・沖縄へ！" },
+        { km: 2250, x: 44,  y: 480, short: "沖縄・那覇", name: "沖縄・首里城＆美ら海",         icon: "🌺", title: "美ら島の南国トラベラー", desc: "エメラルドグリーンの海と琉球文化",               note: "南国の風を満喫して九州西岸へ戻ろう！" },
+        { km: 2550, x: 92,  y: 424, short: "熊本・長崎", name: "熊本城＆長崎・出島",           icon: "🏰", title: "火の国・異国情緒マスター", desc: "阿蘇の自然から異国情緒あふれる長崎へ",         note: "再び関門海峡を越えて山陰ルートへ！" },
+        { km: 2860, x: 172, y: 344, short: "島根・出雲", name: "島根・出雲大社",               icon: "🪢", title: "ご縁結びの旅人",       desc: "神話の国・出雲で素敵なご縁を祈願",                 note: "日本海の潮風を受けながら鳥取へ！" },
+        { km: 3020, x: 208, y: 334, short: "鳥取砂丘",   name: "鳥取・鳥取砂丘",               icon: "🐪", title: "砂丘の踏破者",         desc: "日本海と広大な砂の丘が織りなす絶景",               note: "山陰海岸ジオパークを抜けて北陸へ！" },
+        { km: 3320, x: 288, y: 316, short: "福井・石川", name: "福井・東尋坊＆金沢・兼六園",   icon: "🏯", title: "加賀百万石の歩み手",   desc: "北陸の城下町・金沢と能登の入口",                   note: "立山連峰を眺めながら新潟方面へ！" },
+        { km: 3640, x: 356, y: 274, short: "新潟・佐渡", name: "新潟・越後平野＆日本海",       icon: "🌾", title: "米どころの健脚家",     desc: "信濃川と日本海に沈む夕日の名所",                   note: "東北の日本海側をどんどん北上！" },
+        { km: 3940, x: 392, y: 224, short: "山形・秋田", name: "山形・庄内＆秋田・男鹿半島",   icon: "👹", title: "みちのく日本海ウォーカー", desc: "鳥海山からなまはげの里・男鹿半島へ",           note: "本州最北端・青森まであと少し！" },
+        { km: 4220, x: 416, y: 156, short: "青森(津軽)", name: "青森・弘前＆津軽海峡",         icon: "🍎", title: "津軽海峡の渡り鳥",     desc: "りんごの里から津軽海峡を渡って北海道へ！",         note: "いよいよ北の大地・北海道一周スタート！" },
+        { km: 4380, x: 436, y: 124, short: "函館・道南", name: "北海道・函館（道南エリア）",   icon: "🦑", title: "北の大地上陸チャレンジャー", desc: "五稜郭と100万ドルの夜景の街",                 note: "まずは道央・札幌＆小樽を目指して北上！" },
+        { km: 4660, x: 458, y: 94,  short: "札幌・小樽", name: "北海道・札幌＆小樽（道央）",   icon: "⛄", title: "北の都のシティウォーカー", desc: "時計台と運河の街・札幌〜小樽",               note: "さらに北へ、最北端の宗谷岬を目指す！" },
+        { km: 5020, x: 472, y: 28,  short: "稚内・宗谷", name: "北海道・稚内（宗谷岬・最北端）", icon: "🧭", title: "日本最北端到達の英雄", desc: "ついに日本最北端・宗谷岬に到達！",                 note: "オホーツク海沿いに道東へ折り返し！" },
+        { km: 5440, x: 548, y: 68,  short: "道東・知床", name: "北海道・知床＆釧路湿原（道東）", icon: "🐻", title: "大自然の開拓ウォーカー", desc: "世界自然遺産・知床と雄大な道東の大地",           note: "襟裳岬を経由して再び青森・八戸へ！" },
+        { km: 5860, x: 446, y: 158, short: "青森(八戸)", name: "青森・八戸＆奥入瀬（太平洋側）", icon: "🐟", title: "みちのく太平洋の旅人", desc: "北海道一周を達成し本州太平洋側へ！",               note: "三陸海岸を南下して岩手へ進もう！" },
+        { km: 6080, x: 460, y: 196, short: "岩手・三陸", name: "岩手・平泉＆三陸海岸",         icon: "🗿", title: "イーハトーブの歩み手", desc: "世界遺産・平泉とリアス式海岸の絶景",               note: "次は杜の都・宮城へ！" },
+        { km: 6280, x: 454, y: 238, short: "宮城・松島", name: "宮城・仙台＆松島",             icon: "🌲", title: "日本三景の踏破者",     desc: "伊達政宗ゆかりの仙台と日本三景・松島",             note: "太平洋沿いに福島へ進もう！" },
+        { km: 6460, x: 448, y: 278, short: "福島・いわき", name: "福島・会津＆いわき海岸",     icon: "🍑", title: "ふくしまの健脚ランナー", desc: "磐梯山と太平洋の潮風を感じる旅路",                 note: "関東エリア・茨城へ突入！" },
+        { km: 6660, x: 442, y: 312, short: "茨城・水戸", name: "茨城・水戸＆大洗海岸",         icon: "🌸", title: "常陸の海風ウォーカー", desc: "偕楽園と太平洋の水平線が広がる茨城",               note: "犬吠埼から房総半島・千葉へ！" },
+        { km: 6860, x: 434, y: 342, short: "千葉・房総", name: "千葉・九十九里＆房総半島",     icon: "🥜", title: "房総半島の潮騒旅人",   desc: "どこまでも続く九十九里浜と東京湾",                 note: "いよいよ日本の首都・東京へ！" },
+        { km: 7020, x: 406, y: 336, short: "東京",       name: "東京・日本橋＆浅草",           icon: "🗼", title: "お江戸・日本橋の旅人", desc: "五街道の起点・日本橋に到着！",                     note: "多摩川を渡って神奈川・横浜へ！" },
+        { km: 7120, x: 394, y: 350, short: "神奈川・箱根", name: "神奈川・横浜＆箱根",         icon: "⚓", title: "港町と箱根越えの達人", desc: "横浜みなとみらいから天下の険・箱根へ",             note: "富士山を仰ぎながら静岡へ！" },
+        { km: 7340, x: 362, y: 358, short: "静岡・富士山", name: "静岡・富士山＆浜名湖",       icon: "🗻", title: "富士見のクライマックス歩み手", desc: "日本一の富士山に見守られる最終区間！",     note: "浜名湖を越えればゴールの愛知は目の前！" },
+        { km: 7600, x: 326, y: 356, short: "愛知(着)",   name: "愛知・名古屋（日本一周ゴール！）", icon: "🏆", title: "日本一周グランドマスター", desc: "ついに愛知へ帰還！日本一周完全達成！",           note: "おめでとうございます！素晴らしい大冒険でした！" }
+      ];
+
+      function loadCheckpointCoords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_CP_COORDS);
+          if (!raw) return DEFAULT_CHECKPOINTS.map((cp) => ({ ...cp }));
+          const saved = JSON.parse(raw);
+          if (!Array.isArray(saved) || saved.length !== DEFAULT_CHECKPOINTS.length) {
+            return DEFAULT_CHECKPOINTS.map((cp) => ({ ...cp }));
+          }
+          return DEFAULT_CHECKPOINTS.map((cp, i) => {
+            const s = saved[i];
+            if (s && typeof s.x === "number" && typeof s.y === "number") {
+              return { ...cp, x: s.x, y: s.y };
+            }
+            return { ...cp };
+          });
+        } catch (e) {
+          return DEFAULT_CHECKPOINTS.map((cp) => ({ ...cp }));
+        }
+      }
+
+      let CHECKPOINTS = loadCheckpointCoords();
+      const TOTAL_GOAL_KM = CHECKPOINTS[CHECKPOINTS.length - 1].km;
+
+      function saveCheckpointCoords() {
+        try {
+          const coords = CHECKPOINTS.map((cp) => ({ x: cp.x, y: cp.y }));
+          localStorage.setItem(STORAGE_KEY_CP_COORDS, JSON.stringify(coords));
+        } catch (e) {
+          console.error("座標保存エラー:", e);
+        }
+      }
+
+      function saveMapState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY_MAP_STATE,
+            JSON.stringify({
+              customMapDataUrl: customMapDataUrl || null
+            })
+          );
+        } catch (e) {
+          console.warn("地図画像の自動保存容量超過:", e);
+        }
+      }
+
+      function loadMapState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_MAP_STATE);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.customMapDataUrl === "string" && parsed.customMapDataUrl.startsWith("data:image/")) {
+              customMapDataUrl = parsed.customMapDataUrl;
+              const resetBtn = document.getElementById("btn-reset-map-bg");
+              if (resetBtn) resetBtn.classList.remove("hidden");
+            }
+          }
+        } catch (e) {
+          console.error("地図状態読込エラー:", e);
+        }
+      }
+
+      // ==========================================
+      // 3. 歩数レコード・状態管理（日付重複防止・上書きマージ）
+      // ==========================================
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+          if (!raw) return [...INITIAL_RECORDS];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [...INITIAL_RECORDS];
+          return parsed;
+        } catch (e) {
+          return [...INITIAL_RECORDS];
+        }
+      }
+
+      function saveRecords(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(list));
+        } catch (e) {
+          console.error("歩数保存エラー:", e);
+        }
+      }
+
+      function loadStride() {
+        const val = Number(localStorage.getItem(STORAGE_KEY_STRIDE));
+        return val >= 45 && val <= 100 ? val : 70;
+      }
+
+      function saveStride(val) {
+        localStorage.setItem(STORAGE_KEY_STRIDE, String(val));
+      }
+
+      function loadClearedSnapshot() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_CLEARED_SNAPSHOT);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveClearedSnapshot(list) {
+        localStorage.setItem(STORAGE_KEY_CLEARED_SNAPSHOT, JSON.stringify(list));
+      }
+
+      function normalizeDateStr(str) {
+        if (!str) return null;
+        const cleaned = String(str).trim().replace(/\//g, "-");
+        const m = cleaned.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (!m) return null;
+        return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+      }
+
+      function mergeRecords(existingList, incomingList) {
+        const map = new Map();
+        existingList.forEach((item) => {
+          const d = normalizeDateStr(item.date);
+          const s = Number(item.steps);
+          if (d && !isNaN(s) && s >= 0) {
+            map.set(d, Math.round(s));
+          }
+        });
+
+        let addedCount = 0;
+        let updatedCount = 0;
+        let skippedCount = 0;
+
+        incomingList.forEach((item) => {
+          if (!item || typeof item !== "object") {
+            skippedCount++;
+            return;
+          }
+          const d = normalizeDateStr(item.date);
+          const s = Number(item.steps);
+          if (!d || isNaN(s) || s < 0) {
+            skippedCount++;
+            return;
+          }
+          const roundedSteps = Math.round(s);
+          if (map.has(d)) {
+            updatedCount++;
+          } else {
+            addedCount++;
+          }
+          map.set(d, roundedSteps);
+        });
+
+        const merged = Array.from(map.entries())
+          .map(([date, steps]) => ({ date, steps }))
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        return { merged, addedCount, updatedCount, skippedCount };
+      }
+
+      let records = loadRecords();
+      let strideCm = loadStride();
+      let sortDesc = true;
+      let clearedSnapshot = loadClearedSnapshot();
+      let currentNextSpotInfo = null;
+
+      // ==========================================
+      // 4. トースト通知ヘルパー
+      // ==========================================
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const el = document.createElement("div");
+        const colorClass =
+          type === "success"
+            ? "bg-emerald-600 border-emerald-200 text-white"
+            : type === "error"
+            ? "bg-rose-600 border-rose-200 text-white"
+            : "bg-amber-900 border-amber-300 text-white";
+        el.className = `pointer-events-auto px-4 py-3 rounded-2xl border-2 shadow-lg text-xs font-extrabold transition-all duration-300 ${colorClass}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(8px)";
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      // ==========================================
+      // 5. ルート＆マップ描画（35ピン自動連結・進捗補間・ツールチップ）
+      // ==========================================
+      function buildFullRouteSvgPath(points) {
+        if (!points || points.length === 0) return "";
+        return points
+          .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+          .join(" ");
+      }
+
+      function computeProgressRoute(totalKm) {
+        const clampedKm = Math.max(0, Math.min(TOTAL_GOAL_KM, totalKm));
+        if (CHECKPOINTS.length === 0) {
+          return { pathD: "", currentPt: { x: 326, y: 356 } };
+        }
+        if (clampedKm <= 0) {
+          const p0 = CHECKPOINTS[0];
+          return { pathD: `M ${p0.x} ${p0.y}`, currentPt: { x: p0.x, y: p0.y } };
+        }
+
+        const segs = [`M ${CHECKPOINTS[0].x} ${CHECKPOINTS[0].y}`];
+        let currentPt = { x: CHECKPOINTS[0].x, y: CHECKPOINTS[0].y };
+
+        for (let i = 1; i < CHECKPOINTS.length; i++) {
+          const prev = CHECKPOINTS[i - 1];
+          const curr = CHECKPOINTS[i];
+          if (clampedKm >= curr.km) {
+            segs.push(`L ${curr.x} ${curr.y}`);
+            currentPt = { x: curr.x, y: curr.y };
+          } else {
+            const span = Math.max(0.0001, curr.km - prev.km);
+            const ratio = Math.max(0, Math.min(1, (clampedKm - prev.km) / span));
+            const ix = Math.round((prev.x + (curr.x - prev.x) * ratio) * 10) / 10;
+            const iy = Math.round((prev.y + (curr.y - prev.y) * ratio) * 10) / 10;
+            segs.push(`L ${ix} ${iy}`);
+            currentPt = { x: ix, y: iy };
+            break;
+          }
+        }
+
+        return { pathD: segs.join(" "), currentPt };
+      }
+
+      const cpTooltipEl = document.getElementById("map-cp-tooltip");
+      const cpTooltipNameEl = document.getElementById("map-cp-tooltip-name");
+      const cpTooltipSubEl = document.getElementById("map-cp-tooltip-sub");
+
+      function showCpTooltip(cp, index, totalKm) {
+        if (!cpTooltipEl) return;
+        const cleared = totalKm >= cp.km;
+        cpTooltipNameEl.textContent = `${index + 1}. ${cp.name}`;
+        cpTooltipSubEl.textContent = `${cp.km.toLocaleString()} km地点 ／ ${cleared ? "✅ 到達済み" : "未到達"}`;
+        const leftPct = Math.max(14, Math.min(86, (cp.x / 600) * 100));
+        const topPct = Math.max(14, Math.min(94, (cp.y / 520) * 100 - 2.5));
+        cpTooltipEl.style.left = `${leftPct}%`;
+        cpTooltipEl.style.top = `${topPct}%`;
+        cpTooltipEl.classList.remove("hidden");
+      }
+
+      function hideCpTooltip() {
+        if (cpTooltipEl) cpTooltipEl.classList.add("hidden");
+      }
+
+      function renderMap(totalKm) {
+        const fullD = buildFullRouteSvgPath(CHECKPOINTS);
+        document.getElementById("route-base-path").setAttribute("d", fullD);
+        document.getElementById("route-dash-path").setAttribute("d", fullD);
+
+        const { pathD, currentPt } = computeProgressRoute(totalKm);
+        document.getElementById("route-progress-path").setAttribute("d", pathD);
+
+        // 愛知スタートマーカー
+        const startPt = CHECKPOINTS[0];
+        document.getElementById("start-pos-marker").setAttribute("transform", `translate(${startPt.x}, ${startPt.y})`);
+
+        // 現在地マーカー
+        document.getElementById("current-pos-marker").setAttribute("transform", `translate(${currentPt.x}, ${currentPt.y})`);
+
+        // チェックポイントピン描画
+        const layer = document.getElementById("map-checkpoints-layer");
+        layer.innerHTML = CHECKPOINTS.map((cp, idx) => {
+          const cleared = totalKm >= cp.km;
+          const isSelected = selectedCpIndex === idx;
+          if (isRouteEditMode) {
+            const fill = isSelected ? "#ef4444" : cleared ? "#10b981" : "#f59e0b";
+            const ringStroke = isSelected ? "#fef08a" : "#ffffff";
+            return `
+              <g data-cp-select="${idx}" transform="translate(${cp.x}, ${cp.y})" style="cursor: pointer;">
+                ${isSelected ? `<circle r="13" fill="rgba(239, 68, 68, 0.25)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2" />` : `<circle r="13" fill="transparent" />`}
+                <circle r="6.5" fill="${fill}" stroke="${ringStroke}" stroke-width="2.2" />
+                <rect x="-26" y="-21" width="52" height="13" rx="6" fill="${isSelected ? "#be123c" : "rgba(67, 52, 34, 0.9)"}" stroke="#fde68a" stroke-width="1" />
+                <text x="0" y="-12" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="bold">${idx + 1}.${cp.short}</text>
+              </g>
+            `;
+          } else {
+            const fill = cleared ? "#10b981" : "#ffffff";
+            const stroke = cleared ? "#ffffff" : "#f59e0b";
+            return `
+              <g data-cp-hover="${idx}" transform="translate(${cp.x}, ${cp.y})" style="cursor: pointer;">
+                <circle r="10" fill="transparent" />
+                <circle r="4" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+              </g>
+            `;
+          }
+        }).join("");
+
+        if (isRouteEditMode) {
+          layer.querySelectorAll("[data-cp-select]").forEach((el) => {
+            const idx = Number(el.getAttribute("data-cp-select"));
+            el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              selectedCpIndex = idx;
+              updateSelectedCpBanner();
+              renderAll();
+            });
+          });
+        } else {
+          layer.querySelectorAll("[data-cp-hover]").forEach((el) => {
+            const idx = Number(el.getAttribute("data-cp-hover"));
+            const cp = CHECKPOINTS[idx];
+            if (!cp) return;
+            el.addEventListener("mouseenter", () => showCpTooltip(cp, idx, totalKm));
+            el.addEventListener("mouseleave", hideCpTooltip);
+            el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              showCpTooltip(cp, idx, totalKm);
+            });
+          });
+        }
+      }
+
+      document.getElementById("japan-map-svg").addEventListener("click", (e) => {
+        if (!isRouteEditMode) {
+          hideCpTooltip();
+          return;
+        }
+        if (selectedCpIndex === null) {
+          showToast("先に動かしたいチェックポイントのピンをタップして選んでください", "info");
+          return;
+        }
+        const pt = clientToSvgPoint(e.clientX, e.clientY);
+        CHECKPOINTS[selectedCpIndex].x = pt.x;
+        CHECKPOINTS[selectedCpIndex].y = pt.y;
+        if (selectedCpIndex === 0) {
+          CHECKPOINTS[CHECKPOINTS.length - 1].x = pt.x;
+          CHECKPOINTS[CHECKPOINTS.length - 1].y = pt.y;
+        } else if (selectedCpIndex === CHECKPOINTS.length - 1) {
+          CHECKPOINTS[0].x = pt.x;
+          CHECKPOINTS[0].y = pt.y;
+        }
+        saveCheckpointCoords();
+        renderAll();
+        showToast(`${selectedCpIndex + 1}. ${CHECKPOINTS[selectedCpIndex].short} を移動しました`, "success");
+      });
+
+      // ==========================================
+      // 6. 全体レンダリング（エリア情報・チェックポイント・履歴）
+      // ==========================================
+      function renderAll() {
+        const totalSteps = records.reduce((sum, r) => sum + (Number(r.steps) || 0), 0);
+        const totalKm = (totalSteps * strideCm) / 100000;
+        const percent = Math.min(100, (totalKm / TOTAL_GOAL_KM) * 100);
+        const remainingTotalKm = Math.max(0, TOTAL_GOAL_KM - totalKm);
+
+        // 現在の到達エリア＆次の目的地
+        let currentSpot = CHECKPOINTS[0];
+        let nextSpot = null;
+
+        for (let i = 0; i < CHECKPOINTS.length; i++) {
+          if (totalKm >= CHECKPOINTS[i].km) {
+            currentSpot = CHECKPOINTS[i];
+          } else {
+            nextSpot = CHECKPOINTS[i];
+            break;
+          }
+        }
+
+        // 新規到達チェックポイントのお祝い通知
+        const newlyCleared = CHECKPOINTS.filter((cp) => cp.km > 0 && totalKm >= cp.km && !clearedSnapshot.includes(cp.km));
+        if (newlyCleared.length > 0) {
+          const latest = newlyCleared[newlyCleared.length - 1];
+          showToast(`🎉 「${latest.name}」に到達！称号【${latest.title}】を獲得！`, "success");
+          clearedSnapshot = CHECKPOINTS.filter((cp) => totalKm >= cp.km).map((cp) => cp.km);
+          saveClearedSnapshot(clearedSnapshot);
+        } else {
+          const currentClearedKms = CHECKPOINTS.filter((cp) => totalKm >= cp.km).map((cp) => cp.km);
+          if (currentClearedKms.length < clearedSnapshot.length) {
+            clearedSnapshot = currentClearedKms;
+            saveClearedSnapshot(clearedSnapshot);
+          }
+        }
+
+        // マップ上部＆下部更新
+        renderMap(totalKm);
+        document.getElementById("map-banner-current").textContent = currentSpot.name;
+        document.getElementById("map-banner-km").textContent = totalKm.toFixed(2);
+        document.getElementById("map-banner-percent").textContent = `${percent.toFixed(2)}%`;
+
+        // サマリーカード更新
+        document.getElementById("stat-current-badge").textContent = currentSpot.icon || "📍";
+        document.getElementById("stat-current-spot").textContent = currentSpot.name;
+        document.getElementById("stat-current-desc").textContent = currentSpot.desc;
+        document.getElementById("stat-current-stamp").textContent = `🏷️ 称号：${currentSpot.title}`;
+
+        if (nextSpot) {
+          const remainKm = Math.max(0, nextSpot.km - totalKm);
+          const remainSteps = Math.ceil((remainKm * 100000) / strideCm);
+          currentNextSpotInfo = { spot: nextSpot, remainKm, remainSteps };
+          document.getElementById("stat-next-badge").textContent = nextSpot.icon || "🏁";
+          document.getElementById("stat-next-spot").textContent = nextSpot.name;
+          document.getElementById("stat-next-km").textContent = remainKm.toFixed(1);
+          document.getElementById("stat-next-steps").textContent = remainSteps.toLocaleString("ja-JP");
+        } else {
+          const goalSpot = CHECKPOINTS[CHECKPOINTS.length - 1];
+          currentNextSpotInfo = { spot: goalSpot, remainKm: 0, remainSteps: 0 };
+          document.getElementById("stat-next-badge").textContent = "🏆";
+          document.getElementById("stat-next-spot").textContent = "日本一周 達成おめでとう！";
+          document.getElementById("stat-next-km").textContent = "0.0";
+          document.getElementById("stat-next-steps").textContent = "0";
+        }
+
+        document.getElementById("stat-total-steps").textContent = totalSteps.toLocaleString("ja-JP");
+        document.getElementById("stat-days-count").textContent = records.length;
+        document.getElementById("stat-total-km").textContent = totalKm.toFixed(2);
+        document.getElementById("stat-stride-label").textContent = strideCm;
+
+        document.getElementById("stat-percent-badge").textContent = `${percent.toFixed(2)}%`;
+        document.getElementById("stat-remaining-total-km").textContent = remainingTotalKm.toFixed(1);
+        document.getElementById("overall-progress-bar").style.width = `${Math.max(1.5, percent)}%`;
+
+        renderCheckpoints(totalKm);
+        renderTable();
+      }
+
+      // ==========================================
+      // 6-2. チェックポイント一覧＆日別記録テーブル描画
+      // ==========================================
+      function renderCheckpoints(totalKm) {
+        const gridEl = document.getElementById("checkpoints-grid");
+        const countEl = document.getElementById("checkpoint-cleared-count");
+        if (!gridEl || !countEl) return;
+
+        const clearedCount = CHECKPOINTS.filter((cp) => totalKm >= cp.km).length;
+        countEl.textContent = `${clearedCount} / ${CHECKPOINTS.length} 通過`;
+
+        gridEl.innerHTML = CHECKPOINTS.map((cp, idx) => {
+          const cleared = totalKm >= cp.km;
+          const badgeClass = cleared
+            ? "bg-emerald-500 text-white"
+            : "bg-amber-100 text-amber-800";
+          const cardClass = cleared
+            ? "bg-emerald-50/80 border-emerald-300"
+            : "bg-amber-50/40 border-amber-200/80";
+
+          return `
+            <div class="p-3 rounded-2xl border-2 ${cardClass} flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-xl ${badgeClass} flex items-center justify-center text-sm font-black shrink-0 mt-0.5">
+                ${cleared ? "✓" : cp.icon || idx + 1}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-black text-amber-950 truncate">${idx + 1}. ${cp.name}</span>
+                  <span class="text-[10px] font-extrabold text-amber-800/80 shrink-0">${cp.km.toLocaleString()}km</span>
+                </div>
+                <p class="text-[11px] font-bold text-amber-900/75 mt-0.5">🏷️ ${cp.title}</p>
+                <p class="text-[10px] text-amber-900/65 mt-0.5 leading-snug">${cleared ? cp.note : cp.desc}</p>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("records-table-body");
+        if (!tbody) return;
+
+        const sorted = [...records].sort((a, b) =>
+          sortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
+        );
+
+        if (sorted.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-6 text-center text-xs font-bold text-amber-900/60">
+                まだ歩数記録がありません
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = sorted
+          .map((rec) => {
+            const km = ((Number(rec.steps) || 0) * strideCm) / 100000;
+            return `
+              <tr class="hover:bg-amber-50/70">
+                <td class="py-2 px-2 font-extrabold text-amber-950 whitespace-nowrap">${rec.date}</td>
+                <td class="py-2 px-2 text-right font-black text-amber-950 whitespace-nowrap">${Number(rec.steps).toLocaleString("ja-JP")}</td>
+                <td class="py-2 px-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">${km.toFixed(2)} km</td>
+                <td class="py-2 px-2 text-center whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-delete-date="${rec.date}"
+                    class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-[11px] transition cursor-pointer"
+                  >
+                    削除
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // ==========================================
+      // 6-3. 次の目的地モーダル＆地図保存・読込
+      // ==========================================
+      const nextSpotModal = document.getElementById("next-spot-modal");
+      function openNextSpotModal() {
+        if (!currentNextSpotInfo || !nextSpotModal) return;
+        const { spot, remainKm, remainSteps } = currentNextSpotInfo;
+        document.getElementById("modal-spot-icon").textContent = spot.icon || "🏁";
+        document.getElementById("modal-spot-title").textContent = spot.name;
+        document.getElementById("modal-spot-km").textContent = `${spot.km.toLocaleString()} km 地点`;
+        document.getElementById("modal-spot-remain").textContent = `あと ${remainKm.toFixed(1)} km（約 ${remainSteps.toLocaleString("ja-JP")} 歩）`;
+        document.getElementById("modal-spot-badge").textContent = spot.title;
+        document.getElementById("modal-spot-desc").textContent = spot.desc;
+        document.getElementById("modal-spot-note").textContent = spot.note;
+        nextSpotModal.classList.remove("hidden");
+        nextSpotModal.classList.add("flex");
+      }
+
+      function closeNextSpotModal() {
+        if (!nextSpotModal) return;
+        nextSpotModal.classList.add("hidden");
+        nextSpotModal.classList.remove("flex");
+      }
+
+      const cardNextSpot = document.getElementById("card-next-spot");
+      if (cardNextSpot) {
+        cardNextSpot.addEventListener("click", openNextSpotModal);
+        cardNextSpot.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openNextSpotModal();
+          }
+        });
+      }
+      document.getElementById("btn-close-next-modal").addEventListener("click", closeNextSpotModal);
+      document.getElementById("btn-ok-next-modal").addEventListener("click", closeNextSpotModal);
+      nextSpotModal.addEventListener("click", (e) => {
+        if (e.target === nextSpotModal) closeNextSpotModal();
+      });
+
+      document.getElementById("btn-export-map-bundle").addEventListener("click", () => {
+        try {
+          const bundle = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            customMapDataUrl: customMapDataUrl || null,
+            coords: CHECKPOINTS.map((cp) => ({ x: cp.x, y: cp.y }))
+          };
+          const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const dateTag = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `nihon_isshu_map_route_${dateTag}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("ダウンロードフォルダに地図＆ルートを保存しました！", "success");
+        } catch (err) {
+          showToast("地図ファイルの保存に失敗しました", "error");
+        }
+      });
+
+      document.getElementById("import-map-bundle-file").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            if (!parsed || !Array.isArray(parsed.coords) || parsed.coords.length !== DEFAULT_CHECKPOINTS.length) {
+              showToast("対応していない地図ファイル形式です", "error");
+              return;
+            }
+            CHECKPOINTS = DEFAULT_CHECKPOINTS.map((cp, idx) => {
+              const c = parsed.coords[idx];
+              if (c && typeof c.x === "number" && typeof c.y === "number") {
+                return { ...cp, x: c.x, y: c.y };
+              }
+              return { ...cp };
+            });
+            saveCheckpointCoords();
+
+            if (typeof parsed.customMapDataUrl === "string" && parsed.customMapDataUrl.startsWith("data:image/")) {
+              customMapDataUrl = parsed.customMapDataUrl;
+              btnResetMapBg.classList.remove("hidden");
+            } else {
+              customMapDataUrl = null;
+              btnResetMapBg.classList.add("hidden");
+            }
+            saveMapState();
+            applyMapBackground();
+            renderAll();
+            showToast("保存した地図＆ルートを読み込みました！", "success");
+          } catch (err) {
+            showToast("JSONファイルの読み込みに失敗しました", "error");
+          } finally {
+            e.target.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // ==========================================
+      // 7. カスタム画像差し替え
+      // ==========================================
+      const btnResetMapBg = document.getElementById("btn-reset-map-bg");
+
+      document.getElementById("custom-map-file").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          customMapDataUrl = reader.result;
+          saveMapState();
+          applyMapBackground();
+          btnResetMapBg.classList.remove("hidden");
+          showToast("地図画像を差し替えて自動保存しました！", "success");
+        };
+        reader.readAsDataURL(file);
+      });
+
+      btnResetMapBg.addEventListener("click", () => {
+        customMapDataUrl = null;
+        btnResetMapBg.classList.add("hidden");
+        saveMapState();
+        applyMapBackground();
+        showToast("イラスト地図に戻しました", "info");
+      });
+
+      // ==========================================
+      // チェックポイント個別タップ移動コントロール
+      // ==========================================
+      const routeEditPanel = document.getElementById("route-edit-panel");
+      const mapSvgEl = document.getElementById("japan-map-svg");
+      const btnToggleRouteEdit = document.getElementById("btn-toggle-route-edit");
+      const selectedCpBanner = document.getElementById("selected-cp-banner");
+
+      function updateSelectedCpBanner() {
+        if (!selectedCpBanner) return;
+        if (selectedCpIndex === null || !CHECKPOINTS[selectedCpIndex]) {
+          selectedCpBanner.textContent = "選択中：なし（地図上のピンをタップして選択してください）";
+        } else {
+          const cp = CHECKPOINTS[selectedCpIndex];
+          selectedCpBanner.textContent = `選択中：${selectedCpIndex + 1}. ${cp.name}（${cp.short}） → 動かしたい場所をタップしてください`;
+        }
+      }
+
+      function setRouteEditMode(enabled) {
+        isRouteEditMode = enabled;
+        if (!enabled) selectedCpIndex = null;
+        updateSelectedCpBanner();
+        if (enabled) {
+          routeEditPanel.classList.remove("hidden");
+          hideCpTooltip();
+          btnToggleRouteEdit.textContent = "✔ 調整を終了";
+          showToast("動かしたいピンをタップで選び、移動したい場所をタップしてください", "info");
+        } else {
+          routeEditPanel.classList.add("hidden");
+          btnToggleRouteEdit.textContent = "✏️ ルート位置を調整";
+          saveCheckpointCoords();
+        }
+        renderAll();
+      }
+
+      btnToggleRouteEdit.addEventListener("click", () => setRouteEditMode(!isRouteEditMode));
+      document.getElementById("btn-done-route-edit").addEventListener("click", () => {
+        setRouteEditMode(false);
+        showToast("チェックポイントの調整位置を保存しました！", "success");
+      });
+
+      document.getElementById("btn-reset-route-transform").addEventListener("click", () => {
+        CHECKPOINTS = DEFAULT_CHECKPOINTS.map((cp) => ({ ...cp }));
+        selectedCpIndex = null;
+        updateSelectedCpBanner();
+        localStorage.removeItem(STORAGE_KEY_CP_COORDS);
+        renderAll();
+        showToast("全チェックポイントの位置を初期位置に戻しました", "info");
+      });
+
+      document.getElementById("btn-copy-cp-coords").addEventListener("click", () => {
+        const exportLines = CHECKPOINTS.map(
+          (cp) => `{ km: ${cp.km}, x: ${cp.x}, y: ${cp.y}, short: "${cp.short}", name: "${cp.name}" }`
+        ).join(",\n");
+        const temp = document.createElement("textarea");
+        temp.value = exportLines;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand("copy");
+          showToast("調整済み座標データをクリップボードにコピーしました！", "success");
+        } catch (err) {
+          showToast("コピーに失敗しました", "error");
+        }
+        document.body.removeChild(temp);
+      });
+
+      function clientToSvgPoint(clientX, clientY) {
+        const rect = mapSvgEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return { x: 300, y: 260 };
+        const x = ((clientX - rect.left) / rect.width) * 600;
+        const y = ((clientY - rect.top) / rect.height) * 520;
+        return {
+          x: Math.max(8, Math.min(592, Math.round(x * 10) / 10)),
+          y: Math.max(8, Math.min(512, Math.round(y * 10) / 10))
+        };
+      }
+
+      // ==========================================
+      // 8. 歩数入力・JSON反映・手動登録イベント
+      // ==========================================
+      function showJsonFeedback(msg, isError = false) {
+        const fb = document.getElementById("json-feedback");
+        fb.textContent = msg;
+        fb.className = `mt-3 p-3 rounded-2xl text-xs font-bold ${
+          isError
+            ? "bg-rose-100 text-rose-800 border-2 border-rose-300"
+            : "bg-emerald-100 text-emerald-900 border-2 border-emerald-300"
+        }`;
+        fb.classList.remove("hidden");
+      }
+
+      document.getElementById("btn-paste-clipboard").addEventListener("click", async () => {
+        const textarea = document.getElementById("json-input");
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              textarea.value = text;
+              showToast("クリップボードから貼り付けました！", "success");
+              return;
+            }
+          }
+        } catch (err) {
+          // ブロックされた場合はフォールバックへ
+        }
+        textarea.focus();
+        textarea.select();
+        try {
+          const ok = document.execCommand("paste");
+          if (ok && textarea.value.trim()) {
+            showToast("クリップボードから貼り付けました！", "success");
+            return;
+          }
+        } catch (e) {}
+        showToast("入力欄を選択しました。キーボードの「ペースト」で貼り付けてください！", "info");
+      });
+
+      document.getElementById("btn-clear-json").addEventListener("click", () => {
+        document.getElementById("json-input").value = "";
+        document.getElementById("json-feedback").classList.add("hidden");
+      });
+
+      document.getElementById("btn-apply-json").addEventListener("click", () => {
+        const raw = document.getElementById("json-input").value.trim();
+        if (!raw) {
+          showJsonFeedback("JSONデータを貼り付けてから「登録」を押してください。", true);
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : [parsed];
+          const { merged, addedCount, updatedCount, skippedCount } = mergeRecords(records, list);
+          if (addedCount === 0 && updatedCount === 0) {
+            showJsonFeedback("有効な date と steps のデータが見つかりませんでした。", true);
+            return;
+          }
+          records = merged;
+          saveRecords(records);
+          renderAll();
+          const summary = `登録完了！（新規 ${addedCount}件追加 / 既存 ${updatedCount}件上書き${
+            skippedCount > 0 ? ` / スキップ ${skippedCount}件` : ""
+          }）`;
+          showJsonFeedback(summary, false);
+          showToast(summary, "success");
+        } catch (e) {
+          showJsonFeedback("JSONの形式が正しくありません。括弧やカンマを確認してください。", true);
+        }
+      });
+
+      document.getElementById("manual-entry-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const dateVal = document.getElementById("manual-date").value;
+        const stepsVal = Number(document.getElementById("manual-steps").value);
+        if (!dateVal || isNaN(stepsVal) || stepsVal < 0) {
+          showToast("日付と0以上の歩数を正しく入力してください", "error");
+          return;
+        }
+        const { merged, addedCount } = mergeRecords(records, [{ date: dateVal, steps: stepsVal }]);
+        records = merged;
+        saveRecords(records);
+        renderAll();
+        document.getElementById("manual-steps").value = "";
+        showToast(
+          addedCount > 0 ? `${dateVal} の歩数を新規登録しました！` : `${dateVal} の歩数を最新値に更新しました！`,
+          "success"
+        );
+      });
+
+      // ==========================================
+      // 9. 歩幅設定・テーブル操作・初期化
+      // ==========================================
+      const strideRangeEl = document.getElementById("stride-range");
+      const strideNumberEl = document.getElementById("stride-number");
+      strideRangeEl.value = strideCm;
+      strideNumberEl.value = strideCm;
+
+      function updateStride(val) {
+        const clamped = Math.max(45, Math.min(100, Math.round(Number(val) || 70)));
+        strideCm = clamped;
+        strideRangeEl.value = clamped;
+        strideNumberEl.value = clamped;
+        saveStride(clamped);
+        renderAll();
+      }
+
+      strideRangeEl.addEventListener("input", (e) => updateStride(e.target.value));
+      strideNumberEl.addEventListener("change", (e) => updateStride(e.target.value));
+
+      document.getElementById("btn-sort-toggle").addEventListener("click", (e) => {
+        sortDesc = !sortDesc;
+        e.target.textContent = sortDesc ? "新しい順 ↓" : "古い順 ↑";
+        renderTable();
+      });
+
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const jsonStr = JSON.stringify(records, null, 2);
+        const temp = document.createElement("textarea");
+        temp.value = jsonStr;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand("copy");
+          showToast("全記録のJSONをクリップボードにコピーしました！", "success");
+        } catch (err) {
+          showToast("コピーに失敗しました", "error");
+        }
+        document.body.removeChild(temp);
+      });
+
+      document.getElementById("records-table-body").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-delete-date]");
+        if (!btn) return;
+        const targetDate = btn.getAttribute("data-delete-date");
+        records = records.filter((r) => r.date !== targetDate);
+        saveRecords(records);
+        renderAll();
+        showToast(`${targetDate} の記録を削除しました`, "info");
+      });
+
+      document.getElementById("btn-reset-demo").addEventListener("click", () => {
+        records = [...INITIAL_RECORDS];
+        saveRecords(records);
+        clearedSnapshot = [];
+        saveClearedSnapshot([]);
+        renderAll();
+        showToast("初期データ（4日分）に戻しました", "info");
+      });
+
+      // 今日の日付を手動入力欄のデフォルトにセット
+      const todayIso = new Date().toISOString().slice(0, 10);
+      document.getElementById("manual-date").value = todayIso;
+
+      // 初回レンダリング実行！
+      loadMapState();
+      applyMapBackground();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
