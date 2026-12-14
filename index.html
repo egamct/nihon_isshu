@@ -1402,17 +1402,24 @@
             customMapDataUrl: customMapDataUrl || null,
             coords: CHECKPOINTS.map((cp) => ({ x: cp.x, y: cp.y }))
           };
-          const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+          const jsonText = JSON.stringify(bundle);
+          const blob = new Blob([jsonText], { type: "application/json" });
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           const dateTag = new Date().toISOString().slice(0, 10);
           a.href = url;
           a.download = `nihon_isshu_map_route_${dateTag}.json`;
+          a.rel = "noopener";
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast("ダウンロードフォルダに地図＆ルートを保存しました！", "success");
+          // iOS Safariでダウンロード開始前にrevokeすると失敗/固まることがあるため長めに待つ
+          setTimeout(() => {
+            try {
+              URL.revokeObjectURL(url);
+            } catch (e) {}
+          }, 60000);
+          showToast("確認画面で「ダウンロード」を押してください（下の矢印から確認できます）", "info");
         } catch (err) {
           showToast("地図ファイルの保存に失敗しました", "error");
         }
@@ -1463,16 +1470,52 @@
       // ==========================================
       const btnResetMapBg = document.getElementById("btn-reset-map-bg");
 
+      function optimizeMapImageDataUrl(dataUrl, callback) {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxSide = 1200;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const hasAlpha = dataUrl.startsWith("data:image/png");
+            const optimized = hasAlpha
+              ? canvas.toDataURL("image/png")
+              : canvas.toDataURL("image/jpeg", 0.85);
+            callback(optimized);
+          } catch (e) {
+            callback(dataUrl);
+          }
+        };
+        img.onerror = () => callback(dataUrl);
+        img.src = dataUrl;
+      }
+
       document.getElementById("custom-map-file").addEventListener("change", (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          customMapDataUrl = reader.result;
-          saveMapState();
-          applyMapBackground();
-          btnResetMapBg.classList.remove("hidden");
-          showToast("地図画像を差し替えて自動保存しました！", "success");
+          optimizeMapImageDataUrl(String(reader.result || ""), (optimizedUrl) => {
+            customMapDataUrl = optimizedUrl;
+            saveMapState();
+            applyMapBackground();
+            btnResetMapBg.classList.remove("hidden");
+            showToast("地図画像を差し替えて自動保存しました！", "success");
+          });
         };
         reader.readAsDataURL(file);
       });
